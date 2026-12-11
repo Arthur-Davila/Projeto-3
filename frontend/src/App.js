@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 
 const API = process.env.REACT_APP_API_URL || '/api';
@@ -43,7 +43,12 @@ async function chamarApi(caminho, opcoes = {}) {
   }
 
   if (!resposta.ok) {
-    throw new Error(dados?.mensagem || `A requisição falhou (HTTP ${resposta.status}).`);
+    if (resposta.status >= 500 && texto.includes('Proxy error')) {
+      throw new Error('Backend indisponível na porta 8080. Inicie o backend e tente novamente.');
+    }
+    throw new Error(
+      dados?.mensagem || dados?.detail || `A requisição falhou (HTTP ${resposta.status}).`
+    );
   }
   return dados;
 }
@@ -188,6 +193,7 @@ function ModalDetalhe({ conversa, atendenteId, onFechar, onEnviar, enviando }) {
 }
 
 function App() {
+  const [visao, setVisao] = useState('chatbot');
   const [fila, setFila] = useState([]);
   const [atendentes, setAtendentes] = useState([]);
   const [atendimentos, setAtendimentos] = useState([]);
@@ -203,24 +209,35 @@ function App() {
   const [aviso, setAviso] = useState('');
   const [conexaoOk, setConexaoOk] = useState(true);
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState(null);
-  const [integracoes, setIntegracoes] = useState({ whatsappConfigurado: false, groqConfigurado: false });
+  const [integracoes, setIntegracoes] = useState({
+    whatsappConfigurado: false,
+    groqConfigurado: false,
+    simulacaoHabilitada: false,
+  });
+  const [telefoneSimulado, setTelefoneSimulado] = useState('5581999991234');
+  const [textoSimulado, setTextoSimulado] = useState('');
+  const [conversaSimulada, setConversaSimulada] = useState(null);
+  const [enviandoSimulacao, setEnviandoSimulacao] = useState(false);
+  const historicoSimuladoRef = useRef(null);
 
   const atendenteSelecionado = atendentes.find((item) => String(item.id) === atendenteId) || null;
+  const conversaIdAberta = detalhe?.conversaId;
 
   useEffect(() => {
     let montado = true;
 
     async function iniciar() {
       try {
-        const [dadosFila, dadosAtendentes] = await Promise.all([
+        const [dadosFila, dadosAtendentes, dadosIntegracoes] = await Promise.all([
           chamarApi('/fila'),
           chamarApi('/atendentes'),
+          chamarApi('/integracoes'),
         ]);
         if (!montado) return;
 
         setFila(dadosFila);
         setAtendentes(dadosAtendentes);
-        chamarApi('/integracoes').then(setIntegracoes).catch(() => {});
+        setIntegracoes(dadosIntegracoes);
         const salvo = window.localStorage.getItem('wxn:atendente');
         const preferido =
           dadosAtendentes.find((item) => String(item.id) === salvo && item.disponivel) ||
@@ -265,12 +282,14 @@ function App() {
     async (silencioso = false) => {
       if (!silencioso) setSincronizando(true);
       try {
-        const [dadosFila, dadosAtendentes] = await Promise.all([
+        const [dadosFila, dadosAtendentes, dadosIntegracoes] = await Promise.all([
           chamarApi('/fila'),
           chamarApi('/atendentes'),
+          chamarApi('/integracoes'),
         ]);
         setFila(dadosFila);
         setAtendentes(dadosAtendentes);
+        setIntegracoes(dadosIntegracoes);
         if (atendenteId) {
           const dadosAtendimentos = await chamarApi(
             `/atendimentos?atendenteId=${encodeURIComponent(atendenteId)}`
@@ -279,7 +298,7 @@ function App() {
         }
         setUltimaAtualizacao(new Date());
         setConexaoOk(true);
-        if (!silencioso) setErro('');
+        setErro('');
       } catch (falha) {
         setConexaoOk(false);
         if (!silencioso) setErro(falha.message);
@@ -295,6 +314,33 @@ function App() {
     const intervalo = setInterval(() => sincronizar(true), INTERVALO_ATUALIZACAO);
     return () => clearInterval(intervalo);
   }, [carregandoInicial, sincronizar]);
+
+  useEffect(() => {
+    if (!conversaIdAberta) return undefined;
+    let ativa = true;
+    const atualizarDetalhe = async () => {
+      try {
+        const atualizado = await chamarApi(`/conversas/${conversaIdAberta}`);
+        if (!ativa) return;
+        setDetalhe(atualizado);
+        setConversaSimulada((atual) =>
+          atual?.conversaId === atualizado.conversaId ? atualizado : atual
+        );
+      } catch {
+        // A atualização silenciosa mantém o histórico aberto quando a API oscila.
+      }
+    };
+    const intervalo = setInterval(atualizarDetalhe, INTERVALO_ATUALIZACAO);
+    return () => {
+      ativa = false;
+      clearInterval(intervalo);
+    };
+  }, [conversaIdAberta]);
+
+  useEffect(() => {
+    const historico = historicoSimuladoRef.current;
+    if (historico) historico.scrollTop = historico.scrollHeight;
+  }, [conversaSimulada?.conversaId, conversaSimulada?.mensagens?.length, enviandoSimulacao]);
 
   useEffect(() => {
     if (!aviso) return undefined;
@@ -371,6 +417,9 @@ function App() {
         body: JSON.stringify({ atendenteId: atendenteSelecionado.id, conteudo }),
       });
       setDetalhe(atualizado);
+      if (conversaSimulada?.conversaId === atualizado.conversaId) {
+        setConversaSimulada(atualizado);
+      }
       await sincronizar(true);
       return true;
     } catch (falha) {
@@ -381,12 +430,49 @@ function App() {
     }
   }
 
+  async function enviarTextoSimulado(textoRecebido = textoSimulado) {
+    const texto = textoRecebido.trim();
+    if (!texto || enviandoSimulacao) return;
+
+    setEnviandoSimulacao(true);
+    setErro('');
+    try {
+      const conversa = await chamarApi('/simulacao/whatsapp', {
+        method: 'POST',
+        body: JSON.stringify({
+          telefone: telefoneSimulado,
+          nome: 'Cliente simulado',
+          texto,
+        }),
+      });
+      setConversaSimulada(conversa);
+      setTextoSimulado('');
+      await sincronizar(true);
+    } catch (falha) {
+      setErro(falha.message);
+    } finally {
+      setEnviandoSimulacao(false);
+    }
+  }
+
+  function iniciarNovaConversa() {
+    setTelefoneSimulado(`55819${Date.now().toString().slice(-8)}`);
+    setConversaSimulada(null);
+    setTextoSimulado('');
+    setErro('');
+  }
+
+  function enviarSimulacao(evento) {
+    evento.preventDefault();
+    enviarTextoSimulado();
+  }
+
   if (carregandoInicial) {
     return (
       <div className="tela-carregando">
         <span className="marca__simbolo">W</span>
         <span className="spinner spinner--grande" aria-hidden="true" />
-        <p>Conectando ao painel de atendimento...</p>
+        <p>Preparando o atendimento inteligente...</p>
       </div>
     );
   }
@@ -398,7 +484,7 @@ function App() {
           <span className="marca__simbolo">W</span>
           <div>
             <strong className="marca__nome">WXN</strong>
-            <span className="marca__subtitulo">Atendimento humano</span>
+            <span className="marca__subtitulo">{visao === 'chatbot' ? 'Assistente digital' : 'Central de atendimento'}</span>
           </div>
         </div>
         <div className="topo__acoes">
@@ -407,8 +493,8 @@ function App() {
             {conexaoOk ? 'Conectado' : 'Sem conexão'}
           </span>
           <div className="topo__integracoes" aria-label="Status das integrações externas">
-            <span className={`integracao-status ${integracoes.whatsappConfigurado ? 'integracao-status--ok' : ''}`}>
-              <span /> WhatsApp
+            <span className={`integracao-status ${integracoes.whatsappConfigurado || integracoes.simulacaoHabilitada ? 'integracao-status--ok' : ''}`}>
+              <span /> {integracoes.whatsappConfigurado ? 'WhatsApp conectado' : integracoes.simulacaoHabilitada ? 'WhatsApp simulado' : 'WhatsApp pendente'}
             </span>
             <span className={`integracao-status ${integracoes.groqConfigurado ? 'integracao-status--ok' : ''}`}>
               <span /> Groq
@@ -430,14 +516,80 @@ function App() {
         </div>
       </header>
 
+      <nav className="navegacao" aria-label="Visões do atendimento">
+        <button
+          type="button"
+          className={`navegacao__botao ${visao === 'chatbot' ? 'navegacao__botao--ativo' : ''}`}
+          aria-current={visao === 'chatbot' ? 'page' : undefined}
+          onClick={() => setVisao('chatbot')}
+        >
+          Demonstração do chatbot
+        </button>
+        <button
+          type="button"
+          className={`navegacao__botao ${visao === 'operacao' ? 'navegacao__botao--ativo' : ''}`}
+          aria-current={visao === 'operacao' ? 'page' : undefined}
+          onClick={() => setVisao('operacao')}
+        >
+          Central de atendimento <span className="navegacao__contador">{fila.length}</span>
+        </button>
+      </nav>
+
       <main className="conteudo">
+        {visao === 'chatbot' && (
+          <section className="chatbot-capa">
+            <div className="chatbot-capa__texto">
+              <span className="etiqueta">Desafio WXN · Chatbot inteligente · Atendimento 24/7</span>
+              <h1>Uma resposta rápida. Uma conversa que sabe quando encaminhar.</h1>
+              <p>
+                Um assistente digital inteligente automatiza o atendimento e orienta clientes 24/7.
+                Ele melhora a experiência conversacional e encaminha casos complexos à equipe humana
+                certa, com o histórico preservado.
+              </p>
+              <a
+                className="botao botao--primario chatbot-capa__cta"
+                href={integracoes.simulacaoHabilitada ? '#simulador' : '#simulador-indisponivel'}
+              >
+                Experimentar atendimento <span aria-hidden="true">↓</span>
+              </a>
+            </div>
+            <div className="chatbot-capa__fluxo" aria-label="Etapas do atendimento">
+              <div className="chatbot-capa__etapa">
+                <span>01</span><div><strong>Entende</strong><p>Identifica o que a pessoa precisa.</p></div>
+              </div>
+              <div className="chatbot-capa__etapa">
+                <span>02</span><div><strong>Orienta</strong><p>Responde dúvidas e guia o próximo passo.</p></div>
+              </div>
+              <div className="chatbot-capa__etapa">
+                <span>03</span><div><strong>Encaminha</strong><p>Aciona a equipe quando é preciso.</p></div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {erro && (
+          <div className="alerta alerta--erro" role="alert">
+            <span className="alerta__icone">!</span>
+            <p>{erro}</p>
+            <button type="button" onClick={() => setErro('')} aria-label="Fechar aviso">×</button>
+          </div>
+        )}
+
+        {aviso && (
+          <div className="alerta alerta--sucesso" role="status">
+            <span className="alerta__icone">✓</span>
+            <p>{aviso}</p>
+          </div>
+        )}
+
+        {visao === 'operacao' && <>
         <section className="abertura">
           <div>
-            <span className="etiqueta">Segunda história · Atendimento humano</span>
-            <h1>Assuma conversas e continue o atendimento</h1>
+            <span className="etiqueta">Operação humana</span>
+            <h1>Atenda o que o chatbot encaminhou</h1>
             <p>
-              O chatbot encaminha para a fila os casos que precisam de uma pessoa. Escolha seu
-              nome, acompanhe a espera e assuma a próxima conversa.
+              Acompanhe a fila por equipe, veja o histórico e assuma uma conversa para continuar o
+              atendimento com contexto.
             </p>
           </div>
 
@@ -495,23 +647,143 @@ function App() {
             <span className="indicador__detalhe">na fila agora</span>
           </article>
         </section>
+        </>}
 
-        {erro && (
-          <div className="alerta alerta--erro" role="alert">
-            <span className="alerta__icone">!</span>
-            <p>{erro}</p>
-            <button type="button" onClick={() => setErro('')} aria-label="Fechar aviso">×</button>
-          </div>
+        {visao === 'chatbot' && integracoes.simulacaoHabilitada && (
+          <section id="simulador" className="simulador" aria-labelledby="titulo-simulador">
+            <div className="simulador__introducao">
+              <span className="etiqueta">Experiência interativa</span>
+              <h2 id="titulo-simulador">Converse pelo WhatsApp</h2>
+              <p>
+                As mensagens digitadas aqui chegam ao chatbot. Ele responde no histórico e encaminha
+                solicitações que precisam de um atendente.
+              </p>
+              <div className="simulador__integracoes">
+                <span className={`integracao-status ${integracoes.groqConfigurado ? 'integracao-status--ok' : ''}`}>
+                  <span /> {integracoes.groqConfigurado ? 'IA generativa ativa' : 'Fluxos automatizados ativos'}
+                </span>
+                <span className="integracao-status integracao-status--ok"><span /> WhatsApp simulado</span>
+              </div>
+              {!integracoes.groqConfigurado && (
+                <p className="simulador__nota">As respostas de saudação, boleto, fatura, acesso e cancelamento já podem ser demonstradas.</p>
+              )}
+            </div>
+
+            <div className="simulador__chat">
+              <div className="simulador__chat-topo">
+                <span className="whatsapp-avatar" aria-hidden="true">W</span>
+                <div><strong>WXN Atendimento</strong><span><i /> assistente online</span></div>
+                <button type="button" className="simulador__nova" onClick={iniciarNovaConversa}>Nova conversa</button>
+              </div>
+              <div className="simulador__historico" aria-live="polite" ref={historicoSimuladoRef}>
+                {conversaSimulada?.mensagens?.length ? conversaSimulada.mensagens.map((mensagem) => (
+                  <div className={`mensagem mensagem--${mensagem.origem.toLowerCase()}`} key={mensagem.id}>
+                    <div className="mensagem__meta">
+                      <strong>{ROTULO_ORIGEM[mensagem.origem] || mensagem.origem}</strong>
+                      <span>{formatarHorario(mensagem.enviadaEm)}</span>
+                    </div>
+                    <p>{mensagem.conteudo}</p>
+                  </div>
+                )) : (
+                  <div className="mensagem mensagem--bot simulador__saudacao">
+                    <div className="mensagem__meta"><strong>Assistente WXN</strong><span>agora</span></div>
+                    <p>Olá! Sou o assistente virtual da WXN. Como posso ajudar?</p>
+                  </div>
+                )}
+                {enviandoSimulacao && (
+                  <div className="mensagem mensagem--bot simulador__digitando" role="status">
+                    <p>O assistente está respondendo…</p>
+                  </div>
+                )}
+              </div>
+              {!conversaSimulada && <div className="simulador__sugestoes" aria-label="Sugestões de assunto">
+                {[
+                  '2ª via do boleto',
+                  'Dúvida sobre fatura',
+                  'Problema no aplicativo',
+                  'Cancelar plano',
+                  'Falar com atendente',
+                ].map((sugestao) => (
+                  <button
+                    type="button"
+                    key={sugestao}
+                    disabled={enviandoSimulacao}
+                    onClick={() => enviarTextoSimulado(sugestao)}
+                  >
+                    {sugestao}
+                  </button>
+                ))}
+              </div>}
+              {conversaSimulada?.equipe && (
+                <div className="simulador__encaminhamento">
+                  <span>Encaminhamento</span>
+                  <strong>{conversaSimulada.equipe}</strong>
+                  <button type="button" onClick={() => setVisao('operacao')}>Ver fila da equipe →</button>
+                </div>
+              )}
+              <details className="simulador__identificacao">
+                <summary>Contato de demonstração <span>{telefoneSimulado}</span></summary>
+                <label htmlFor="telefone-simulado">Telefone fictício com DDI</label>
+                <input
+                  id="telefone-simulado"
+                  value={telefoneSimulado}
+                  onChange={(evento) => {
+                    setTelefoneSimulado(evento.target.value);
+                    setConversaSimulada(null);
+                  }}
+                  placeholder="5581999991234"
+                  inputMode="tel"
+                />
+              </details>
+              <form className="simulador__formulario" onSubmit={enviarSimulacao}>
+                <label className="sr-only" htmlFor="mensagem-simulada">Mensagem do cliente</label>
+                <textarea
+                  id="mensagem-simulada"
+                  value={textoSimulado}
+                  onChange={(evento) => setTextoSimulado(evento.target.value)}
+                  onKeyDown={(evento) => {
+                    if (evento.key === 'Enter' && !evento.shiftKey) {
+                      evento.preventDefault();
+                      evento.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  placeholder="Escreva uma mensagem como cliente..."
+                  rows={2}
+                  maxLength={2000}
+                  required
+                />
+                <button
+                  className="botao botao--primario"
+                  type="submit"
+                  aria-label={enviandoSimulacao ? 'Enviando mensagem' : 'Enviar mensagem'}
+                  title="Enviar mensagem"
+                  disabled={!textoSimulado.trim() || enviandoSimulacao}
+                >
+                  {enviandoSimulacao ? 'Enviando...' : 'Enviar mensagem'} <span aria-hidden="true">↗</span>
+                </button>
+              </form>
+            </div>
+          </section>
         )}
 
-        {aviso && (
-          <div className="alerta alerta--sucesso" role="status">
-            <span className="alerta__icone">✓</span>
-            <p>{aviso}</p>
-          </div>
+        {visao === 'chatbot' && !integracoes.simulacaoHabilitada && (
+          <section id="simulador-indisponivel" className="simulador-indisponivel" role="status">
+            <span className="simulador-indisponivel__icone">i</span>
+            <div>
+              <h2>Demonstração do chatbot pausada</h2>
+              <p>
+                {conexaoOk
+                  ? 'A simulação de WhatsApp está desativada neste ambiente.'
+                  : 'Conecte o backend para carregar o assistente e iniciar uma conversa.'}
+              </p>
+            </div>
+            <button type="button" className="botao botao--secundario" onClick={() => sincronizar()} disabled={sincronizando}>
+              {sincronizando ? 'Verificando...' : 'Verificar conexão'}
+            </button>
+          </section>
         )}
 
-        <div className="colunas">
+        {visao === 'operacao' && <div className="colunas">
           <section className="secao">
             <div className="secao__cabecalho">
               <div>
@@ -657,12 +929,12 @@ function App() {
               </div>
             )}
           </section>
-        </div>
+        </div>}
       </main>
 
       <footer className="rodape">
-        <span>WXN · Painel de atendimento</span>
-        <span>Atualização automática a cada 15 segundos</span>
+        <span>WXN · {visao === 'chatbot' ? 'Assistente digital' : 'Central de atendimento'}</span>
+        <span>{visao === 'operacao' ? 'Fila atualizada automaticamente a cada 15 segundos' : 'Demonstração local · mensagens não são enviadas a números reais'}</span>
       </footer>
 
       {detalhe && (

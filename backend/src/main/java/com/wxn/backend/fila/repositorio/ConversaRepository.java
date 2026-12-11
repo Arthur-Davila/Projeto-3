@@ -40,6 +40,14 @@ public interface ConversaRepository extends JpaRepository<Conversa, Long> {
 			String telefone,
 			Collection<StatusConversa> status);
 
+	@EntityGraph(attributePaths = { "cliente", "atendente", "mensagens" })
+	Optional<Conversa> findFirstByCliente_TelefoneAndStatusInAndSimuladaTrueOrderByIdDesc(
+			String telefone,
+			Collection<StatusConversa> status);
+
+	@EntityGraph(attributePaths = { "cliente", "mensagens" })
+	List<Conversa> findBySimuladaTrue();
+
 	// Detalhe do painel: cliente, atendente e histórico de mensagens em uma única consulta.
 	@EntityGraph(attributePaths = { "cliente", "atendente", "mensagens" })
 	@Query("select c from Conversa c where c.id = :id")

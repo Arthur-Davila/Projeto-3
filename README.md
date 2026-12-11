@@ -47,6 +47,37 @@ A arquitetura definida utiliza **Java com Spring Boot** no backend, **React** no
 
 ## 🚀 Como Instalar e Executar Localmente
 
+### Atalho para CachyOS/Linux
+
+Com Docker e Java 17 instalados, estes comandos iniciam o banco e a aplicação para demonstração. A senha de desenvolvimento deste exemplo é `projeto_senha`; use a mesma em `backend/.env`.
+
+```bash
+sudo systemctl enable --now docker
+sudo docker run -d --name projeto-postgres --restart unless-stopped \
+  -e POSTGRES_DB=projeto_db \
+  -e POSTGRES_USER=projeto_user \
+  -e POSTGRES_PASSWORD=projeto_senha \
+  -p 5432:5432 \
+  -v projeto_postgres_data:/var/lib/postgresql/data \
+  postgres:17
+```
+
+Se o contêiner já existir, inicie-o com `sudo docker start projeto-postgres`. Para permitir `docker` sem `sudo`, adicione seu usuário ao grupo com `sudo usermod -aG docker "$USER"` e faça logout/login.
+
+Em volumes PostgreSQL já inicializados, `POSTGRES_PASSWORD` não troca a senha existente. Nesse caso, ajuste `DB_PASSWORD` em `backend/.env` para a senha atual ou, num ambiente local de demonstração, alinhe o usuário do banco com `sudo docker exec projeto-postgres psql -U postgres -d postgres -c "ALTER USER projeto_user WITH PASSWORD 'projeto_senha';"`.
+
+No arquivo `backend/.env`, mantenha `DB_PASSWORD=projeto_senha` e `WXN_WHATSAPP_SIMULACAO_HABILITADA=true`. Para usar a IA, preencha `GROQ_API_KEY` nesse mesmo arquivo. Em seguida, abra dois terminais na raiz do repositório:
+
+```bash
+cd backend && ./mvnw spring-boot:run
+```
+
+```bash
+cd frontend && npm install && npm start
+```
+
+O painel abre em `http://localhost:3000`. O endpoint de simulação só fica disponível quando `WXN_WHATSAPP_SIMULACAO_HABILITADA=true`; mantenha-o desligado fora do ambiente local.
+
 ### 📋 Pré-requisitos
 
 Antes de iniciar, instale as seguintes ferramentas:
@@ -110,7 +141,7 @@ cd backend
 
 O backend será iniciado na porta padrão `8080`, caso ela não tenha sido alterada na configuração.
 
-**Tabelas do banco (migração automática):** não é preciso rodar nenhum SQL manualmente. Ao iniciar, o backend usa o **Flyway** para criar ou atualizar as tabelas no banco `projeto_db`, a partir dos scripts em `backend/src/main/resources/db/migration`. Em um banco vazio, o Flyway aplica as duas migrações versionadas atuais (`V1` e `V2`). Em seguida, o Hibernate confere se as tabelas correspondem às classes de entidade e interrompe a inicialização se houver divergência.
+**Tabelas do banco (migração automática):** não é preciso rodar nenhum SQL manualmente. Ao iniciar, o backend usa o **Flyway** para criar ou atualizar as tabelas no banco `projeto_db`, a partir dos scripts em `backend/src/main/resources/db/migration`. As migrações versionadas adicionam e atualizam o esquema. Em seguida, o Hibernate confere se as tabelas correspondem às classes de entidade e interrompe a inicialização se houver divergência.
 
 - Para alterar o esquema, crie um novo script (`V3__descricao.sql`, `V4__...`); nunca edite um script que já foi aplicado.
 - Se o banco já tiver tabelas criadas manualmente, sem o histórico do Flyway, apague-as (ou recrie o banco) antes da primeira execução.
@@ -153,9 +184,9 @@ Com o backend e o frontend em execução, acesse:
 
 Mantenha os dois terminais abertos enquanto estiver utilizando a aplicação.
 
-### 💬 Painel de atendimento humano (segunda história)
+### 💬 Demonstração do chatbot e operação humana
 
-Ao abrir o frontend, a tela **Assuma conversas e continue o atendimento** permite:
+O frontend abre primeiro a experiência do cliente: uma conversa simulada no WhatsApp, sugestões de demandas frequentes, respostas do bot e indicação de encaminhamento. A aba **Central de atendimento** apresenta a segunda história, usada pela equipe para:
 
 - selecionar o atendente logado;
 - acompanhar a fila de conversas encaminhadas pelo chatbot, com assunto, equipe e tempo de espera;
@@ -164,7 +195,7 @@ Ao abrir o frontend, a tela **Assuma conversas e continue o atendimento** permit
 - assumir uma conversa e acompanhá-la em **Meus atendimentos**;
 - receber avisos quando a conversa já foi assumida por outra pessoa.
 
-A tela atualiza a fila automaticamente a cada 15 segundos e consome a API do backend:
+Na central, a fila e os atendimentos atualizam automaticamente a cada 15 segundos e consomem a API do backend:
 
 | Método | Endpoint | Uso |
 | :--- | :--- | :--- |
@@ -175,13 +206,21 @@ A tela atualiza a fila automaticamente a cada 15 segundos e consome a API do bac
 | `POST` | `/api/fila/{id}/assumir` | Assume a conversa; corpo `{ "atendenteId": 1 }` |
 | `POST` | `/api/conversas/{id}/mensagens` | Registra e, com WhatsApp configurado, envia uma resposta do atendente |
 
-Para facilitar a avaliação, o backend cria atendentes e conversas de exemplo quando o banco está vazio. Esse comportamento pode ser desativado com `WXN_DADOS_DEMO=false` antes de iniciar a aplicação.
+#### Simular o chatbot pelo painel
+
+Para testar sem uma conta Meta, copie `backend/.env.example` para `backend/.env` e confira as configurações locais de PostgreSQL. O exemplo habilita `WXN_WHATSAPP_SIMULACAO_HABILITADA=true`; reinicie o backend e atualize o frontend. O bloco **Teste o chatbot pelo WhatsApp simulado** permite enviar mensagens, ver as respostas iniciais/Groq e acompanhar os encaminhamentos para a fila humana sem enviar nada pela internet. Essa rota de demonstração deve ficar desligada em produção (`WXN_WHATSAPP_SIMULACAO_HABILITADA=false`).
+
+Essa interface usa `POST /api/simulacao/whatsapp` (corpo: `{ "telefone": "5581999991234", "nome": "Cliente simulado", "texto": "oi" }`) e retorna a conversa atualizada com a resposta do bot.
+
+Para usar a Groq, gere uma chave em Groq Cloud e preencha `GROQ_API_KEY` somente em `backend/.env`; depois reinicie o backend. A interface indica se a chave está configurada. Sem a chave, as respostas iniciais e o encaminhamento de boleto, fatura, acesso e cancelamento continuam disponíveis para a demonstração.
+
+Para facilitar a avaliação, o backend cria três atendentes quando o banco está vazio, mas começa com a fila sem conversas. Mensagens de teste aparecem na Central quando você simula um pedido que precisa de atendimento humano. Ao reiniciar o backend, as conversas do simulador são apagadas; conversas reais recebidas pelo WhatsApp são preservadas. O cadastro dos atendentes de demonstração pode ser desativado com `WXN_DADOS_DEMO=false`.
 
 ### 🤖 6. Integrar o chatbot com Groq Cloud e WhatsApp
 
 O backend recebe mensagens de texto da WhatsApp Cloud API em `/api/webhooks/whatsapp` e salva o histórico no PostgreSQL. Enquanto a conversa estiver com o bot, ele usa respostas iniciais ou a Chat Completions API da Groq Cloud; quando estiver na fila ou com um atendente, a mensagem apenas entra no histórico para o atendimento continuar. Mensagens de outros tipos, como áudio e imagem, ainda são ignoradas. O painel mostra se as credenciais da Groq Cloud e do WhatsApp estão preenchidas em `GET /api/integracoes`.
 
-1. Crie uma chave da Groq Cloud e preencha `GROQ_API_KEY` no arquivo `backend/.env`. O modelo padrão é `llama-3.3-70b-versatile`; pode ser alterado com `GROQ_MODEL`.
+1. Crie uma chave da Groq Cloud e preencha `GROQ_API_KEY` no arquivo `backend/.env`. O modelo padrão é `openai/gpt-oss-120b`, listado entre os [modelos de produção da Groq](https://console.groq.com/docs/models); pode ser alterado com `GROQ_MODEL`.
 2. No Meta for Developers, configure um app com WhatsApp Cloud API. Copie o token de acesso, o ID do número de telefone e o segredo do app para `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_APP_SECRET`.
 3. Crie um valor aleatório para `WHATSAPP_VERIFY_TOKEN` e use o mesmo valor no painel de webhooks da Meta e em `backend/.env`.
 4. Publique o backend em uma URL HTTPS acessível pela Meta e cadastre `https://SEU-DOMINIO/api/webhooks/whatsapp` como callback. Inscreva o campo `messages`.

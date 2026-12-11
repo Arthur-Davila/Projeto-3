@@ -993,6 +993,244 @@ body { background: var(--fundo); }
   box-shadow: 0 14px 26px rgba(7,92,78,.16);
 }
 
+.simulador {
+  display: grid;
+  grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr);
+  gap: 26px;
+  margin: 0 0 20px;
+  padding: 24px;
+  border: 1px solid #dcebe3;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #f3faf6, #fff 68%);
+  box-shadow: 0 10px 28px rgba(23,54,45,.04);
+}
+.simulador__introducao h2 { margin: 14px 0 9px; font-size: 1.35rem; letter-spacing: -.03em; }
+.simulador__introducao p { max-width: 430px; margin: 0; color: var(--tinta-suave); font-size: .88rem; line-height: 1.6; }
+.simulador__integracoes { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+.simulador__chat { min-width: 0; overflow: hidden; border: 1px solid #e2ebe6; border-radius: 16px; background: #fff; }
+.simulador__chat-topo { display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 10px 14px; border-bottom: 1px solid #e8efeb; }
+.simulador__chat-topo > div { display: grid; gap: 3px; flex: 1; }
+.simulador__chat-topo strong { font-size: .82rem; }
+.simulador__chat-topo > div span { color: var(--tinta-suave); font-size: .7rem; }
+.simulador__historico { display: flex; flex-direction: column; gap: 9px; min-height: 118px; max-height: 250px; overflow-y: auto; padding: 14px; background: #f8fbfa; }
+.simulador__dica { align-self: center; margin: auto; color: var(--tinta-suave); font-size: .78rem; line-height: 1.5; text-align: center; }
+.simulador__formulario { display: grid; grid-template-columns: minmax(130px, .55fr) minmax(0, 1.45fr) auto; gap: 8px; padding: 11px; }
+.simulador__formulario input, .simulador__formulario textarea { min-width: 0; padding: 10px 11px; border: 1px solid var(--linha); border-radius: 10px; color: var(--tinta); background: #fbfdfc; font: inherit; font-size: .78rem; }
+.simulador__formulario textarea { resize: vertical; }
+.simulador__formulario input:focus, .simulador__formulario textarea:focus { border-color: #53b596; outline: 3px solid rgba(8,127,104,.1); }
+.simulador__formulario .botao { align-self: stretch; white-space: nowrap; }
+
+.navegacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 1376px;
+  margin: 0 auto;
+  padding: 0 32px;
+  border-bottom: 1px solid #e5ece8;
+}
+.navegacao__botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 0 15px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--tinta-suave);
+  background: transparent;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.navegacao__botao:hover { color: var(--verde-escuro); }
+.navegacao__botao--ativo { color: var(--verde-escuro); border-bottom-color: #0a8069; }
+.navegacao__contador { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; color: #53655e; background: #edf3ef; font-size: .68rem; }
+
+.chatbot-capa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, .65fr);
+  align-items: center;
+  gap: clamp(30px, 6vw, 88px);
+  margin: 14px 0 22px;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid #dcebe3;
+  border-radius: 24px;
+  background: linear-gradient(115deg, #f4faf6, #fff 74%);
+}
+.chatbot-capa__texto h1 { max-width: 760px; margin: 15px 0 12px; color: #163630; font-size: clamp(2rem, 4vw, 3.4rem); line-height: 1.06; letter-spacing: -.055em; }
+.chatbot-capa__texto p { max-width: 680px; margin: 0; color: #5e736f; font-size: 1rem; line-height: 1.7; }
+.chatbot-capa__cta { display: inline-flex; align-items: center; gap: 9px; width: fit-content; margin-top: 22px; text-decoration: none; }
+.chatbot-capa__fluxo { display: grid; gap: 0; }
+.chatbot-capa__etapa { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; padding: 15px 0; border-bottom: 1px solid #e4eee8; }
+.chatbot-capa__etapa:last-child { border-bottom: 0; }
+.chatbot-capa__etapa > span { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #cce7d9; border-radius: 11px; color: #087f68; background: #eaf7f0; font-size: .68rem; font-weight: 800; }
+.chatbot-capa__etapa strong { color: #183c34; font-size: .88rem; }
+.chatbot-capa__etapa p { margin: 4px 0 0; color: #72817c; font-size: .78rem; line-height: 1.5; }
+
+.simulador { grid-template-columns: minmax(250px, .65fr) minmax(0, 1.35fr); margin-bottom: 28px; padding: clamp(18px, 3vw, 30px); }
+.simulador__introducao h2 { font-size: 1.55rem; line-height: 1.18; }
+.simulador__nota { margin-top: 16px !important; padding-left: 11px; border-left: 2px solid #c5e5d5; font-size: .76rem !important; }
+.simulador__chat { box-shadow: 0 14px 34px rgba(23,54,45,.08); }
+.simulador__chat-topo { min-height: 70px; }
+.simulador__nova { padding: 8px 10px; border: 1px solid #dce8e2; border-radius: 9px; color: #53655e; background: #fff; font: inherit; font-size: .7rem; font-weight: 650; cursor: pointer; }
+.simulador__nova:hover { border-color: #9bcbb5; color: #075c4e; }
+.simulador__historico { min-height: 310px; max-height: 380px; padding: 18px; }
+.simulador__boas-vindas { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 260px; color: #214b40; text-align: center; }
+.simulador__boas-vindas-icone { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 4px; border-radius: 16px; color: #fff; background: linear-gradient(145deg, #0b735e, #13a17e); font-size: 1.25rem; font-weight: 850; }
+.simulador__boas-vindas strong { font-size: .95rem; }
+.simulador__boas-vindas p { margin: 0; color: #778780; font-size: .78rem; }
+.simulador__sugestoes { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 13px 0; }
+.simulador__sugestoes button { padding: 7px 10px; border: 1px solid #dce9e2; border-radius: 99px; color: #42675a; background: #f7fbf8; font: inherit; font-size: .68rem; cursor: pointer; transition: background .15s, border-color .15s; }
+.simulador__sugestoes button:hover:not(:disabled) { border-color: #9bcbb5; background: #edf8f1; }
+.simulador__sugestoes button:disabled { opacity: .55; cursor: wait; }
+.simulador__encaminhamento { display: flex; align-items: center; gap: 9px; margin: 10px 13px 0; padding: 10px 12px; border: 1px solid #d6eadf; border-radius: 11px; background: #f2faf5; }
+.simulador__encaminhamento > span { color: #63766d; font-size: .7rem; }
+.simulador__encaminhamento > strong { color: #165f4b; font-size: .76rem; }
+.simulador__encaminhamento button { margin-left: auto; border: 0; color: #087f68; background: transparent; font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.simulador__identificacao { margin: 10px 13px 0; color: #697a73; font-size: .68rem; }
+.simulador__identificacao summary { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.simulador__identificacao summary::-webkit-details-marker { display: none; }
+.simulador__identificacao summary::after { content: '＋'; color: #087f68; }
+.simulador__identificacao[open] summary::after { content: '−'; }
+.simulador__identificacao summary span { margin-left: auto; color: #84918b; }
+.simulador__identificacao label { display: block; margin: 9px 0 5px; }
+.simulador__identificacao input { width: 100%; max-width: 220px; padding: 8px 10px; border: 1px solid #dce8e2; border-radius: 8px; color: #304c43; background: #fff; font: inherit; }
+.simulador__formulario { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.simulador__formulario textarea { min-height: 47px; max-height: 140px; resize: vertical; font-size: .83rem; }
+.simulador__formulario .botao { min-height: 47px; }
+
+.simulador-indisponivel { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding: 20px; border: 1px solid #e0e9e4; border-radius: 16px; background: #fff; }
+.simulador-indisponivel__icone { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%; color: #52766a; background: #eef6f1; font-size: .9rem; font-weight: 800; }
+.simulador-indisponivel h2 { margin: 0 0 4px; color: #23463a; font-size: .9rem; }
+.simulador-indisponivel p { margin: 0; color: #6f7f78; font-size: .76rem; line-height: 1.45; }
+.simulador-indisponivel .botao { margin-left: auto; white-space: nowrap; }
+
+.rodape { display: flex; justify-content: space-between; gap: 16px; }
+
+@media (max-width: 980px) {
+  .navegacao { padding-right: 24px; padding-left: 24px; }
+  .chatbot-capa { grid-template-columns: 1fr; gap: 20px; }
+  .chatbot-capa__fluxo { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .chatbot-capa__etapa { grid-template-columns: 34px 1fr; border: 0; }
+  .simulador { grid-template-columns: 1fr; }
+  .simulador__introducao p { max-width: 620px; }
+}
+
+@media (max-width: 640px) {
+  .navegacao { gap: 0; padding: 0 12px; }
+  .navegacao__botao { flex: 1; justify-content: center; padding: 0 8px; font-size: .72rem; }
+  .chatbot-capa { gap: 13px; margin-top: 10px; padding: 20px; border-radius: 18px; }
+  .chatbot-capa__texto h1 { font-size: 2rem; }
+  .chatbot-capa__texto p { font-size: .88rem; }
+  .chatbot-capa__fluxo { grid-template-columns: 1fr; gap: 0; }
+  .chatbot-capa__etapa { padding: 9px 0; }
+  .simulador { padding: 15px; }
+  .simulador__chat-topo { gap: 8px; padding: 9px; }
+  .simulador__chat-topo > .status { display: none; }
+  .simulador__nova { padding: 7px; font-size: .64rem; }
+  .simulador__historico { min-height: 270px; padding: 12px; }
+  .simulador__sugestoes { padding-right: 9px; padding-left: 9px; }
+  .simulador__encaminhamento { flex-wrap: wrap; margin-right: 9px; margin-left: 9px; }
+  .simulador__encaminhamento button { width: 100%; margin: 0; text-align: left; }
+  .simulador__formulario { grid-template-columns: 1fr; padding: 9px; }
+  .simulador__formulario .botao { justify-self: end; }
+  .simulador-indisponivel { flex-wrap: wrap; padding: 15px; }
+  .simulador-indisponivel > div { flex: 1 1 calc(100% - 50px); }
+  .simulador-indisponivel .botao { margin-left: 48px; }
+  .rodape { flex-direction: column; }
+}
+
+/* O simulador fica visualmente próximo de uma conversa de WhatsApp real. */
+.simulador {
+  grid-template-columns: minmax(260px, .8fr) minmax(360px, 440px);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(26px, 6vw, 76px);
+  max-width: 1080px;
+  margin: 0 auto 34px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.simulador__chat {
+  width: 100%;
+  border: 1px solid #d6ddd8;
+  border-radius: 19px;
+  box-shadow: 0 18px 44px rgba(30, 48, 40, .13);
+}
+.simulador__chat-topo {
+  min-height: 70px;
+  padding: 10px 13px;
+  color: #fff;
+  border: 0;
+  background: #075e54;
+}
+.whatsapp-avatar {
+  display: grid;
+  flex: 0 0 42px;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 50%;
+  color: #075e54;
+  background: #e0f2e9;
+  font-size: 1rem;
+  font-weight: 850;
+}
+.simulador__chat-topo > div { gap: 4px; }
+.simulador__chat-topo strong { color: #fff; font-size: .84rem; }
+.simulador__chat-topo > div span { display: inline-flex; align-items: center; gap: 5px; color: rgba(255,255,255,.78); font-size: .68rem; }
+.simulador__chat-topo > div span i { width: 6px; height: 6px; border-radius: 50%; background: #7ce5a7; }
+.simulador__nova { padding: 7px 9px; border-color: rgba(255,255,255,.24); color: #fff; background: rgba(255,255,255,.1); }
+.simulador__nova:hover { border-color: rgba(255,255,255,.55); color: #fff; background: rgba(255,255,255,.18); }
+.simulador__historico {
+  min-height: 330px;
+  max-height: 390px;
+  background-color: #efeae2;
+  background-image: radial-gradient(rgba(89, 107, 95, .08) .7px, transparent .7px), radial-gradient(rgba(89, 107, 95, .05) .7px, transparent .7px);
+  background-position: 0 0, 12px 12px;
+  background-size: 24px 24px;
+}
+.simulador__historico .mensagem { max-width: 88%; border: 0; border-radius: 10px; box-shadow: 0 1px 1px rgba(0,0,0,.08); }
+.simulador__historico .mensagem--cliente { justify-self: end; border-bottom-right-radius: 3px; background: #d9fdd3; }
+.simulador__historico .mensagem--bot,
+.simulador__historico .mensagem--atendente { justify-self: start; border-bottom-left-radius: 3px; background: #fff; }
+.simulador__historico .mensagem__meta { margin-bottom: 5px; font-size: .62rem; }
+.simulador__historico .mensagem__meta strong { color: #426458; }
+.simulador__historico .mensagem p { color: #26342d; font-size: .83rem; line-height: 1.5; }
+.simulador__saudacao { align-self: flex-start; margin-top: auto; }
+.simulador__digitando p { color: #73827a !important; font-style: italic; }
+.simulador__sugestoes { padding: 10px 12px 2px; background: #f6f3ee; }
+.simulador__sugestoes button { border-color: #b9d7c3; color: #17684f; background: #fff; font-size: .66rem; }
+.simulador__identificacao { margin: 8px 13px 0; }
+.simulador__formulario { grid-template-columns: minmax(0, 1fr) 46px; gap: 8px; padding: 10px 11px; background: #f7f6f2; }
+.simulador__formulario textarea { min-height: 43px; max-height: 110px; padding: 11px 13px; border: 0; border-radius: 22px; background: #fff; }
+.simulador__formulario textarea:focus { outline: 2px solid #b6d8c5; }
+.simulador__formulario .botao { display: grid; place-items: center; width: 46px; min-height: 43px; padding: 0; border-radius: 50%; font-size: 0; }
+.simulador__formulario .botao span { font-size: 1.1rem; }
+.simulador__encaminhamento { border-color: #b8ddc4; background: #eff8f0; }
+.simulador__identificacao summary { color: #6c7972; }
+
+@media (max-width: 980px) {
+  .simulador { grid-template-columns: 1fr; max-width: 600px; gap: 18px; }
+  .simulador__introducao { text-align: center; }
+  .simulador__integracoes { justify-content: center; }
+  .simulador__nota { display: none; }
+}
+@media (max-width: 640px) {
+  .simulador { max-width: 100%; padding: 0; }
+  .simulador__chat { border-radius: 15px; }
+  .simulador__historico { min-height: 300px; max-height: 44vh; }
+  .simulador__chat-topo { gap: 7px; padding: 9px; }
+  .simulador__nova { padding: 6px; font-size: .61rem; }
+  .simulador__sugestoes { gap: 5px; padding-right: 8px; padding-left: 8px; }
+  .simulador__sugestoes button { padding: 6px 8px; font-size: .61rem; }
+}
+
 .colunas { grid-template-columns: minmax(0, 1.45fr) minmax(320px, .85fr); gap: 18px; }
 .secao {
   padding: 22px;
@@ -1056,6 +1294,8 @@ body { background: var(--fundo); }
 @media (max-width: 980px) {
   .topo { padding: 18px 24px; }
   .conteudo { padding-top: 28px; }
+  .simulador { grid-template-columns: 1fr; }
+  .simulador__introducao p { max-width: 650px; }
 }
 
 @media (max-width: 640px) {
@@ -1067,6 +1307,9 @@ body { background: var(--fundo); }
   .indicador__valor { font-size: 1.75rem; }
   .secao { padding: 16px; }
   .cartao-conversa, .cartao-atendimento { padding: 15px; }
+  .simulador { gap: 18px; padding: 16px; }
+  .simulador__formulario { grid-template-columns: 1fr; }
+  .simulador__formulario .botao { justify-self: end; }
   .composer { padding: 13px; }
   .composer__rodape { align-items: flex-end; }
   .composer__rodape > span { max-width: 140px; line-height: 1.4; }

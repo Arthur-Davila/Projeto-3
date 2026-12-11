@@ -56,6 +56,12 @@ public class ProcessadorMensagemWhatsApp {
 
 	@Transactional
 	public void processar(String telefoneRecebido, String nomeRecebido, String idWhatsapp, String textoRecebido) {
+		processar(telefoneRecebido, nomeRecebido, idWhatsapp, textoRecebido, false);
+	}
+
+	@Transactional
+	public void processar(String telefoneRecebido, String nomeRecebido, String idWhatsapp, String textoRecebido,
+			boolean simulada) {
 		if (idWhatsapp == null || idWhatsapp.isBlank() || mensagens.existsByWhatsappMessageId(idWhatsapp)) {
 			return;
 		}
@@ -68,8 +74,10 @@ public class ProcessadorMensagemWhatsApp {
 			return clientes.save(new Cliente(nome, telefone));
 		});
 
-		Conversa conversa = conversas.findFirstByCliente_TelefoneAndStatusInOrderByIdDesc(telefone, CONVERSAS_ABERTAS)
-				.orElseGet(() -> conversas.save(new Conversa(cliente, obterChatbot())));
+		Conversa conversa = (simulada
+				? conversas.findFirstByCliente_TelefoneAndStatusInAndSimuladaTrueOrderByIdDesc(telefone, CONVERSAS_ABERTAS)
+				: conversas.findFirstByCliente_TelefoneAndStatusInOrderByIdDesc(telefone, CONVERSAS_ABERTAS))
+				.orElseGet(() -> conversas.save(new Conversa(cliente, obterChatbot(), simulada)));
 		conversa.adicionarMensagem(texto, OrigemMensagem.CLIENTE, idWhatsapp);
 		conversas.saveAndFlush(conversa);
 

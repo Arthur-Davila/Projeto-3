@@ -37,7 +37,7 @@ public class GroqApiClient {
 	public GroqApiClient(
 			RestClient.Builder restClientBuilder,
 			@Value("${wxn.groq.api-key:}") String apiKey,
-			@Value("${wxn.groq.model:llama-3.3-70b-versatile}") String model) {
+			@Value("${wxn.groq.model:openai/gpt-oss-120b}") String model) {
 		this.restClient = restClientBuilder.build();
 		this.apiKey = apiKey.trim();
 		this.model = model.trim();

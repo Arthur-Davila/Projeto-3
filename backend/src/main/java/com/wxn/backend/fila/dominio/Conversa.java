@@ -43,6 +43,9 @@ public class Conversa {
 
 	private String equipe;
 
+	@Column(nullable = false)
+	private boolean simulada;
+
 	private LocalDateTime entrouNaFilaEm;
 
 	@ManyToOne(fetch = FetchType.LAZY)
@@ -68,8 +71,13 @@ public class Conversa {
 	}
 
 	public Conversa(Cliente cliente, Chatbot chatbot) {
+		this(cliente, chatbot, false);
+	}
+
+	public Conversa(Cliente cliente, Chatbot chatbot, boolean simulada) {
 		this(cliente);
 		this.chatbot = chatbot;
+		this.simulada = simulada;
 	}
 
 	// --- Ações: única forma de mudar o estado, sempre validando a transição ---
@@ -191,6 +199,10 @@ public class Conversa {
 
 	public String getEquipe() {
 		return equipe;
+	}
+
+	public boolean isSimulada() {
+		return simulada;
 	}
 
 	public LocalDateTime getEntrouNaFilaEm() {
