@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class WhatsAppCloudApiClient {
@@ -19,16 +20,19 @@ public class WhatsAppCloudApiClient {
 	private static final Logger log = LoggerFactory.getLogger(WhatsAppCloudApiClient.class);
 
 	private final RestClient restClient;
+	private final ObjectMapper objectMapper;
 	private final String accessToken;
 	private final String phoneNumberId;
 	private final String graphVersion;
 
 	public WhatsAppCloudApiClient(
 			RestClient.Builder restClientBuilder,
+			ObjectMapper objectMapper,
 			@Value("${wxn.whatsapp.access-token:}") String accessToken,
 			@Value("${wxn.whatsapp.phone-number-id:}") String phoneNumberId,
 			@Value("${wxn.whatsapp.graph-version:v27.0}") String graphVersion) {
 		this.restClient = restClientBuilder.build();
+		this.objectMapper = objectMapper;
 		this.accessToken = accessToken.trim();
 		this.phoneNumberId = phoneNumberId.trim();
 		this.graphVersion = graphVersion.trim();
@@ -76,15 +80,51 @@ public class WhatsAppCloudApiClient {
 			JsonNode id = resposta == null ? null : resposta.path("messages").path(0).path("id");
 			return id != null && id.isTextual() ? Optional.of(id.asText()) : Optional.empty();
 		} catch (RestClientResponseException erro) {
-			log.warn("WhatsApp Cloud API recusou o envio (HTTP {}).", erro.getStatusCode().value());
+			String detalhe = detalheDoErro(erro.getResponseBodyAsString());
+			log.warn("WhatsApp Cloud API recusou o envio (HTTP {}){}.", erro.getStatusCode().value(),
+					detalhe.isBlank() ? "" : ": " + detalhe);
 			throw new IntegracaoExternaException(
-					"O WhatsApp não aceitou o envio. Confira o token, o número e a janela de atendimento.", erro);
+					"O WhatsApp não aceitou o envio"
+							+ (detalhe.isBlank() ? "" : " (" + detalhe + ")")
+							+ ". Confira o token, o número e a janela de atendimento.",
+					erro);
 		} catch (RuntimeException erro) {
 			if (erro instanceof IntegracaoExternaException integracao) {
 				throw integracao;
 			}
 			log.warn("Falha de comunicação com a WhatsApp Cloud API.");
 			throw new IntegracaoExternaException("Não foi possível enviar a mensagem pelo WhatsApp.", erro);
+		}
+	}
+
+	private String detalheDoErro(String corpo) {
+		if (corpo == null || corpo.isBlank()) {
+			return "";
+		}
+		try {
+			JsonNode erro = objectMapper.readTree(corpo).path("error");
+			StringBuilder detalhe = new StringBuilder();
+			int codigo = erro.path("code").asInt(0);
+			int subcodigo = erro.path("error_subcode").asInt(0);
+			if (codigo != 0) {
+				detalhe.append("código ").append(codigo);
+			}
+			if (subcodigo != 0) {
+				if (detalhe.length() > 0) {
+					detalhe.append(", ");
+				}
+				detalhe.append("subcódigo ").append(subcodigo);
+			}
+			String mensagem = erro.path("message").asText("");
+			if (!mensagem.isBlank()) {
+				if (detalhe.length() > 0) {
+					detalhe.append(": ");
+				}
+				detalhe.append(mensagem);
+			}
+			return detalhe.toString();
+		} catch (Exception erro) {
+			return "";
 		}
 	}
 }

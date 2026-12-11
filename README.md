@@ -202,6 +202,16 @@ Sem chave da Groq, as respostas iniciais continuam disponíveis. Sem credenciais
 
 O endpoint `GET /api/integracoes` verifica se as variáveis necessárias estão preenchidas; ele não valida se as chaves são aceitas pela Meta ou pela Groq. Para receber webhooks, a URL precisa ser pública e usar HTTPS. Em produção com frontend e backend em domínios diferentes, configure também a URL do backend no frontend (`REACT_APP_API_URL`) e permita a origem do frontend no CORS do backend com `WXN_CORS_ALLOWED_ORIGINS`.
 
+**Problemas comuns no envio e no webhook**
+
+- **A Meta recebe 403 ao chamar o webhook:** `WHATSAPP_APP_SECRET` está incorreto. Use a chave secreta do app (App settings > Basic), que tem 32 caracteres; o App ID não serve. O `WHATSAPP_VERIFY_TOKEN` também precisa ser idêntico ao cadastrado na Meta.
+- **O envio retorna 401 ou “Session has expired” (código 190):** o token temporário da API Setup expirou (vale 24 horas). Gere outro para testar ou use um token permanente de usuário do sistema.
+- **O envio retorna 131030:** o número de destino não está na lista de destinatários de teste. Adicione-o em API Setup > To.
+- **O envio retorna 131047:** a janela de 24 horas fechou. Só é possível retomar a conversa com um template aprovado pela Meta.
+- **O webhook não chega:** confirme a Callback URL com HTTPS e o caminho `/api/webhooks/whatsapp`. URLs gratuitas do ngrok mudam a cada reinício; atualize a Meta ou use o deploy do Render.
+- **Eventos de outro número são ignorados:** `WHATSAPP_PHONE_NUMBER_ID` deve ser o ID do número de telefone (não o ID da conta do WhatsApp Business).
+
+
 ### Publicação em Vercel, Render e Neon
 
 O código aceita frontend e backend em domínios separados. O backend libera por padrão `http://localhost:3000`; em produção, configure `WXN_CORS_ALLOWED_ORIGINS` com a origem exata do frontend, sem barra no final. Para mais de uma origem, separe os endereços por vírgula. Não use `*` em produção.

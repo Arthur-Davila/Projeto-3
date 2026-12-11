@@ -89,7 +89,15 @@ public class ProcessadorMensagemWhatsApp {
 			}
 		}
 
-		Optional<String> idResposta = whatsapp.sendText(telefone, respostaTexto);
+		Optional<String> idResposta;
+		try {
+			idResposta = whatsapp.sendText(telefone, respostaTexto);
+		} catch (IntegracaoExternaException erro) {
+			// A mensagem do cliente já foi recebida. Se o envio da resposta falhar, não desfazemos
+			// o atendimento inteiro: o histórico e a fila continuam disponíveis para um humano.
+			log.warn("Resposta automática não pôde ser enviada pelo WhatsApp; conversa mantida no histórico.");
+			idResposta = Optional.empty();
+		}
 		conversa.adicionarMensagem(respostaTexto, OrigemMensagem.BOT, idResposta.orElse(null));
 		conversas.saveAndFlush(conversa);
 	}
