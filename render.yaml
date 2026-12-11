@@ -1,0 +1,47 @@
+databases:
+  - name: wxn-chatbot-db
+    databaseName: projeto_db
+    user: projeto_user
+    postgresMajorVersion: "17"
+    plan: free
+
+services:
+  - type: web
+    name: wxn-chatbot-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/integracoes
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: wxn-chatbot-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: wxn-chatbot-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: wxn-chatbot-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: wxn-chatbot-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: wxn-chatbot-db
+          property: password
+      - key: WXN_DADOS_DEMO
+        value: "true"
+      - key: WXN_WHATSAPP_SIMULACAO_HABILITADA
+        value: "true"
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_API_KEY
+        sync: false
+      - key: WXN_CORS_ALLOWED_ORIGINS
+        sync: false

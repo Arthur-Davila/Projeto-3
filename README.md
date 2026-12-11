@@ -76,7 +76,19 @@ cd backend && ./mvnw spring-boot:run
 cd frontend && npm install && npm start
 ```
 
-O painel abre em `http://localhost:3000`. O endpoint de simulação só fica disponível quando `WXN_WHATSAPP_SIMULACAO_HABILITADA=true`; mantenha-o desligado fora do ambiente local.
+O painel abre em `http://localhost:3000` (ou `3001` se a porta padrão já estiver ocupada). O endpoint de simulação fica desligado por padrão e só deve ser habilitado em ambiente de demonstração.
+
+### Publicar para demonstração (Vercel + Render)
+
+O Vercel hospeda o frontend React. O backend Java/Spring Boot e o PostgreSQL precisam ficar em um serviço que rode containers e mantenha o banco acessível; a configuração pronta usa Render para esses dois componentes. O projeto completo não roda somente no Vercel com a arquitetura Java atual.
+
+1. Envie o repositório atualizado para o GitHub e crie um Blueprint no Render apontando para ele e para o arquivo `render.yaml` na raiz. O Blueprint configura um serviço Docker para o backend e um PostgreSQL 17. Na configuração inicial, informe `GROQ_API_KEY` e deixe `WXN_CORS_ALLOWED_ORIGINS` para preencher depois. A chave Groq deve ser cadastrada como segredo no Render, nunca no frontend nem no Git.
+2. Aguarde o serviço `wxn-chatbot-api` ficar disponível e copie sua URL pública, por exemplo `https://wxn-chatbot-api.onrender.com`.
+3. Importe o mesmo repositório no Vercel, com `frontend` como **Root Directory**. O arquivo `frontend/vercel.json` define a compilação do React. Cadastre `REACT_APP_API_URL` como variável de ambiente de produção, usando a URL do backend seguida de `/api`, por exemplo `https://wxn-chatbot-api.onrender.com/api`, e faça o deploy.
+4. Copie o domínio `*.vercel.app` criado pelo Vercel e cadastre no Render a variável `WXN_CORS_ALLOWED_ORIGINS` com esse domínio exato, incluindo `https://`. Depois, redeploy o backend.
+5. Abra o site Vercel, envie uma saudação e teste o encaminhamento de boleto pela Central.
+
+O simulador fica ativo no backend público para permitir a demonstração; ele não conecta à conta real da Meta. O plano gratuito do Render serve para apresentação e protótipo, mas o serviço pode dormir quando fica ocioso e o PostgreSQL gratuito expira após 30 dias; confira as limitações atuais antes de usar como serviço permanente. Para uma publicação pública permanente, escolha planos adequados no Render.
 
 ### 📋 Pré-requisitos
 

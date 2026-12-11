@@ -18,6 +18,7 @@ frontend/build/
 frontend/coverage/
 frontend/.env
 frontend/.env.*
+.vercel/
 
 # Variáveis de ambiente e segredos
 .env*
